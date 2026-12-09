@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>RetroVault - Firebase Testi</title>
+</head>
+<body>
+
+    <h2>RetroVault Firebase Giris Testi</h2>
+
+    <form id="loginForm">
+        <input id="email" type="email"
+               placeholder="E-posta" required>
+
+        <input id="password" type="password"
+               placeholder="Sifre" required>
+
+        <button type="submit">Giris Yap</button>
+    </form>
+
+    <p id="result"></p>
+
+    <hr>
+
+    <!-- Musteri soru bolumu -->
+    <div id="questionSection" hidden>
+
+        <h2>Urun Hakkinda Soru Sor</h2>
+
+        <form id="questionForm">
+
+            <input id="productId"
+                   type="number"
+                   min="1"
+                   placeholder="Urun ID"
+                   required>
+
+            <br><br>
+
+            <textarea id="question"
+                      placeholder="Sorunuzu yazin"
+                      maxlength="1000"
+                      required></textarea>
+
+            <br><br>
+
+            <button type="submit">Soru Gonder</button>
+        </form>
+
+        <p id="questionResult"></p>
+    </div>
+
+    <!-- ADMIN bolumu -->
+    <div id="adminSection" hidden>
+
+        <hr>
+
+        <h2>ADMIN - Soru Yonetimi</h2>
+
+        <button id="loadQuestions" type="button">
+            Cevaplanmamis Sorulari Getir
+        </button>
+
+        <pre id="questionList"></pre>
+
+        <h3>Soruyu Cevapla</h3>
+
+        <form id="answerForm">
+
+            <input id="answerQuestionId"
+                   type="number"
+                   min="1"
+                   placeholder="Soru ID"
+                   required>
+
+            <br><br>
+
+            <textarea id="answerText"
+                      placeholder="Cevabinizi yazin"
+                      maxlength="2000"
+                      required></textarea>
+
+            <br><br>
+
+            <button type="submit">Cevabi Kaydet</button>
+        </form>
+
+        <p id="answerResult"></p>
+    </div>
+
+    <script type="module">
+
+        import { initializeApp } from
+            "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+        import { getAuth, signInWithEmailAndPassword } from
+            "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAV9Dv8FrjrVExBwIziXqqM6Ezb0yOImls",
+            authDomain: "retrovault-6711b.firebaseapp.com",
+            projectId: "retrovault-6711b",
+            storageBucket: "retrovault-6711b.firebasestorage.app",
+            messagingSenderId: "231834884688",
+            appId: "1:231834884688:web:c4b69dce99234170d2cf55",
+            measurementId: "G-S5XD43J3B8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const result = document.getElementById("result");
+        const questionSection =
+            document.getElementById("questionSection");
+        const adminSection =
+            document.getElementById("adminSection");
+
+        // Giris yapan kullanicinin tokenini al
+        async function getToken() {
+
+            if (!auth.currentUser) {
+                throw new Error("Once giris yapmalisiniz.");
+            }
+
+            return await auth.currentUser.getIdToken();
+        }
+
+        // Sunucu hatalarini okunabilir hale getir
+        async function checkResponse(response) {
+
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                throw new Error(
+                    "Sunucu hatasi: " + response.status +
+                    (data?.detail ? " - " + data.detail : "")
+                );
+            }
+
+            return data;
+        }
+
+        // Firebase giris
+        document.getElementById("loginForm")
+            .addEventListener("submit", async (event) => {
+
+                event.preventDefault();
+
+                const email =
+                    document.getElementById("email").value;
+
+                const passwordInput =
+                    document.getElementById("password");
+
+                result.textContent = "Kontrol ediliyor...";
+
+                questionSection.hidden = true;
+                adminSection.hidden = true;
+
+                try {
+
+                    const credential =
+                        await signInWithEmailAndPassword(
+                            auth,
+                            email,
+                            passwordInput.value
+                        );
+
+                    const idToken =
+                        await credential.user.getIdToken();
+
+                    const response = await fetch("/api/auth/me", {
+                        headers: {
+                            Authorization: "Bearer " + idToken
+                        }
+                    });
+
+                    const data = await checkResponse(response);
+
+                    result.textContent =
+                        "Giris basarili! UID: " + data.uid +
+                        " | Rol: " + data.role;
+
+                    questionSection.hidden = false;
+
+                    if (data.role === "ADMIN") {
+                        adminSection.hidden = false;
+                    }
+
+                } catch (error) {
+
+                    result.textContent =
+                        "Hata: " + (error.code || error.message);
+
+                } finally {
+
+                    passwordInput.value = "";
+                }
+            });
+
+        // Musteri soru gonderme
+        document.getElementById("questionForm")
+            .addEventListener("submit", async (event) => {
+
+                event.preventDefault();
+
+                const questionResult =
+                    document.getElementById("questionResult");
+
+                const productId =
+                    Number(document.getElementById("productId").value);
+
+                const questionInput =
+                    document.getElementById("question");
+
+                const questionText = questionInput.value.trim();
+
+                if (!Number.isSafeInteger(productId) ||
+                        productId < 1 || !questionText) {
+                    questionResult.textContent =
+                        "Urun ID ve soru gerekli.";
+                    return;
+                }
+
+                questionResult.textContent = "Soru gonderiliyor...";
+
+                try {
+
+                    const idToken = await getToken();
+
+                    const response = await fetch(
+                        "/api/products/" + productId + "/questions",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: "Bearer " + idToken
+                            },
+                            body: JSON.stringify({
+                                productId: productId,
+                                question: questionText
+                            })
+                        }
+                    );
+
+                    const data = await checkResponse(response);
+
+                    questionResult.textContent =
+                        "Soru basariyla kaydedildi! Soru ID: " +
+                        data.id;
+
+                    questionInput.value = "";
+
+                } catch (error) {
+
+                    questionResult.textContent =
+                        "Hata: " + error.message;
+                }
+            });
+
+        // ADMIN cevaplanmamis sorulari listeler
+        async function loadUnansweredQuestions() {
+
+            const questionList =
+                document.getElementById("questionList");
+
+            questionList.textContent = "Sorular getiriliyor...";
+
+            try {
+
+                const idToken = await getToken();
+
+                const response = await fetch(
+                    "/api/admin/questions/unanswered",
+                    {
+                        headers: {
+                            Authorization: "Bearer " + idToken
+                        }
+                    }
+                );
+
+                const questions = await checkResponse(response);
+
+                if (questions.length === 0) {
+                    questionList.textContent =
+                        "Cevaplanmamis soru yok.";
+                    return;
+                }
+
+                questionList.textContent = questions.map(q =>
+                    "Soru ID: " + q.id +
+                    "\nUrun ID: " + q.productId +
+                    "\nSoru: " + q.question
+                ).join("\n\n----------------\n\n");
+
+            } catch (error) {
+
+                questionList.textContent =
+                    "Hata: " + error.message;
+            }
+        }
+
+        document.getElementById("loadQuestions")
+            .addEventListener("click", loadUnansweredQuestions);
+
+        // ADMIN soru cevaplar
+        document.getElementById("answerForm")
+            .addEventListener("submit", async (event) => {
+
+                event.preventDefault();
+
+                const answerResult =
+                    document.getElementById("answerResult");
+
+                const questionId = Number(
+                    document.getElementById("answerQuestionId").value
+                );
+
+                const answerInput =
+                    document.getElementById("answerText");
+
+                const answer = answerInput.value.trim();
+
+                if (!Number.isSafeInteger(questionId) ||
+                        questionId < 1 || !answer) {
+
+                    answerResult.textContent =
+                        "Soru ID ve cevap gerekli.";
+                    return;
+                }
+
+                answerResult.textContent = "Cevap kaydediliyor...";
+
+                try {
+
+                    const idToken = await getToken();
+
+                    const response = await fetch(
+                        "/api/admin/questions/" +
+                        questionId + "/answer",
+                        {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: "Bearer " + idToken
+                            },
+                            body: JSON.stringify({
+                                answer: answer
+                            })
+                        }
+                    );
+
+                    const data = await checkResponse(response);
+
+                    answerResult.textContent =
+                        "Cevap basariyla kaydedildi! Soru ID: " +
+                        data.id;
+
+                    answerInput.value = "";
+
+                    await loadUnansweredQuestions();
+
+                } catch (error) {
+
+                    answerResult.textContent =
+                        "Hata: " + error.message;
+                }
+            });
+
+    </script>
+
+</body>
+</html>
