@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { auth } from "./firebase";
+import { API_URL, readErrorMessage } from "./api";
 
 import {
   Box,
@@ -36,10 +37,10 @@ export default function ProductQuestions({ product, user }) {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState(null);
+  const imageError = failedImageUrl === product.imageUrl;
 
-  const API =
-    `http://localhost:8080/api/products/${product.id}/questions`;
+  const API = `${API_URL}/products/${product.id}/questions`;
 
   // Load product questions
   async function loadQuestions() {
@@ -76,10 +77,6 @@ export default function ProductQuestions({ product, user }) {
   useEffect(() => {
     loadQuestions();
   }, [product.id]);
-
-  useEffect(() => {
-    setImageError(false);
-  }, [product.imageUrl]);
 
   // Submit a new customer question
   async function sendQuestion() {
@@ -123,9 +120,12 @@ export default function ProductQuestions({ product, user }) {
         })
       });
 
-      if (!response.ok) {
+          if (!response.ok) {
         throw new Error(
-          `Could not submit the question. HTTP: ${response.status}`
+          await readErrorMessage(
+            response,
+            `Could not submit the question. HTTP: ${response.status}`
+          )
         );
       }
 
@@ -231,7 +231,7 @@ export default function ProductQuestions({ product, user }) {
                   component="img"
                   src={product.imageUrl}
                   alt={product.name}
-                  onError={() => setImageError(true)}
+                  onError={() => setFailedImageUrl(product.imageUrl)}
                   sx={{
                     width: "100%",
                     height: "100%",

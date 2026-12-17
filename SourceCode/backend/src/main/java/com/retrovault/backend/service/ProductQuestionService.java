@@ -71,14 +71,14 @@ public class ProductQuestionService {
 
         if (firebaseUid == null || firebaseUid.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Giris gerekli");
+                    HttpStatus.UNAUTHORIZED, "Login required");
         }
 
         AppUser user = userRepository
                 .findByFirebaseUid(firebaseUid)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
-                        "Kullanici bulunamadi"));
+                        "User not found"));
 
         return createQuestion(request, user);
     }
@@ -90,7 +90,7 @@ public class ProductQuestionService {
 
         if (user == null) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Giris gerekli");
+                    HttpStatus.UNAUTHORIZED, "Login required");
         }
 
         if (request == null ||
@@ -100,21 +100,21 @@ public class ProductQuestionService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Soru bilgileri eksik");
+                    "Question details are missing");
         }
 
         String text = request.getQuestion().trim();
 
         if (text.length() > 1000) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Soru cok uzun");
+                    HttpStatus.BAD_REQUEST, "Question is too long");
         }
 
         Product product = productRepository
                 .findById(request.getProductId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Urun bulunamadi"));
+                        "Product not found"));
 
         ProductQuestion question = new ProductQuestion();
 
@@ -136,25 +136,25 @@ public class ProductQuestionService {
 
         if (answerText == null || answerText.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Cevap bos olamaz");
+                    HttpStatus.BAD_REQUEST, "Answer cannot be empty");
         }
 
         String answer = answerText.trim();
 
         if (answer.length() > 2000) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Cevap cok uzun");
+                    HttpStatus.BAD_REQUEST, "Answer is too long");
         }
 
         ProductQuestion question = questionRepository
                 .findById(questionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Soru bulunamadi"));
+                        HttpStatus.NOT_FOUND, "Question not found"));
 
         if (question.getAnswer() != null) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Bu soru zaten cevaplanmis");
+                    "This question has already been answered");
         }
 
         question.setAnswer(answer);
@@ -169,19 +169,19 @@ public class ProductQuestionService {
 
         if (firebaseUid == null || firebaseUid.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Giris gerekli");
+                    HttpStatus.UNAUTHORIZED, "Login required");
         }
 
         AppUser user = userRepository
                 .findByFirebaseUid(firebaseUid)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
-                        "Kullanici bulunamadi"));
+                        "User not found"));
 
         if (!"ADMIN".equals(user.getRole())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Bu islem icin ADMIN yetkisi gerekli");
+                    "Admin access required");
         }
 
         return user;

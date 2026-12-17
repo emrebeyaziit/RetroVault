@@ -14,9 +14,11 @@ On the configured development computer:
 
 Keep the backend and frontend terminals open while using the website. To stop them, press `Ctrl+C` in each terminal.
 
+The admin role is stored in the `app_users` table (`role = 'ADMIN'`); customer accounts are created through the sign-up form.
+
 ## First-Time Setup (New Computer)
 
-Install a compatible Java JDK (see `backend/pom.xml`), Node.js/npm and PostgreSQL. Start PostgreSQL on port 5432. Extract the project ZIP and run the following from its main folder in PowerShell (ensure `psql` is on PATH):
+Install a compatible Java JDK (see `SourceCode/backend/pom.xml`) , Node.js/npm and PostgreSQL. Start PostgreSQL on port 5432. Extract the project ZIP and run the following from its main folder in PowerShell (ensure `psql` is on PATH):
 
 ```powershell
 psql -U postgres -h localhost -p 5432 -d postgres -c "CREATE DATABASE ecommdb;"

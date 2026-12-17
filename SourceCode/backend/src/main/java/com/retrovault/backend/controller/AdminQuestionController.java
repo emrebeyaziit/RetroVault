@@ -1,17 +1,11 @@
-
 package com.retrovault.backend.controller;
-
-import com.google.firebase.auth.FirebaseAuthException;
-import com.google.firebase.auth.FirebaseToken;
 
 import com.retrovault.backend.dto.AnswerQuestionRequest;
 import com.retrovault.backend.dto.ProductQuestionResponse;
 import com.retrovault.backend.security.FirebaseTokenService;
 import com.retrovault.backend.service.ProductQuestionService;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -63,31 +57,6 @@ public class AdminQuestionController {
 
     // Firebase token kontrolu
     private String verifyUser(String authorization) {
-
-        if (authorization == null ||
-                !authorization.startsWith("Bearer ")) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Token gerekli");
-        }
-
-        String idToken = authorization.substring(7).trim();
-
-        if (idToken.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Token gerekli");
-        }
-
-        try {
-            FirebaseToken token =
-                    firebaseTokenService.verifyToken(idToken);
-
-            return token.getUid();
-
-        } catch (FirebaseAuthException | IllegalArgumentException e) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Gecersiz token");
-        }
+        return firebaseTokenService.requireUid(authorization);
     }
 }

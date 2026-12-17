@@ -9,5 +9,4 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByFirebaseUid(String firebaseUid);
 
-    Optional<AppUser> findByEmail(String email);
 }

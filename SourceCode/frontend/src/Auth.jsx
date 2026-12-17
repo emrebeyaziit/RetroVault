@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { auth } from "./firebase";
+import { API_URL } from "./api";
 
 import {
   createUserWithEmailAndPassword,
@@ -79,7 +80,7 @@ export default function Auth({ onLogin }) {
       const token = await result.user.getIdToken();
 
       const response = await fetch(
-        "http://localhost:8080/api/auth/me",
+                `${API_URL}/auth/me`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

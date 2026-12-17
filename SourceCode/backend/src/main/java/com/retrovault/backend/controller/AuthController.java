@@ -39,14 +39,14 @@ public class AuthController {
                 !authorization.startsWith("Bearer ")) {
 
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Token gerekli"));
+                    .body(Map.of("error", "Token required"));
         }
 
         String idToken = authorization.substring(7).trim();
 
         if (idToken.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Token gerekli"));
+                    .body(Map.of("error", "Token required"));
         }
 
         try {
@@ -58,7 +58,7 @@ public class AuthController {
 
             if (email == null || email.isBlank()) {
                 return ResponseEntity.badRequest()
-                        .body(Map.of("error", "E-posta bulunamadi"));
+                        .body(Map.of("error", "Email not found"));
             }
 
             // Kullanici veritabaninda var mi?
@@ -93,7 +93,7 @@ public class AuthController {
         } catch (FirebaseAuthException | IllegalArgumentException e) {
 
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Gecersiz token"));
+                    .body(Map.of("error", "Invalid token"));
         }
     }
 }

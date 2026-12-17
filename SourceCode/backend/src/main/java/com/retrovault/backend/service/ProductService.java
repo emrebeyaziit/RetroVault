@@ -27,14 +27,6 @@ public class ProductService {
         this.categoryRepository = categoryRepository;
     }
 
-    // Tum urunleri getir
-    public List<ProductResponse> getAllProducts() {
-        return productRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
-    }
-
     // Urun arama ve filtreleme
     public List<ProductResponse> searchProducts(
             Long categoryId, String era, String search) {
@@ -103,6 +95,19 @@ public List<ProductResponse> getRecommendations(Long id) {
         return toResponse(productRepository.save(product));
     }
 
+    // Yalnizca stok miktarini guncelle
+    @Transactional
+    public ProductResponse updateStock(Long id, int stock) {
+
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Product not found"));
+
+        product.setStock(stock);
+
+        return toResponse(productRepository.save(product));
+    }
+    
     // Urunu sil
     @Transactional
     public void deleteProduct(Long id) {
@@ -112,6 +117,7 @@ public List<ProductResponse> getRecommendations(Long id) {
         }
 
         productRepository.deleteById(id);
+        productRepository.flush();
     }
 
     // Urun bilgilerini guncelle

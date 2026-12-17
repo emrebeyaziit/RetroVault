@@ -1,8 +1,4 @@
-
 package com.retrovault.backend.controller;
-
-import com.google.firebase.auth.FirebaseAuthException;
-import com.google.firebase.auth.FirebaseToken;
 
 import com.retrovault.backend.dto.ProductQuestionRequest;
 import com.retrovault.backend.dto.ProductQuestionResponse;
@@ -48,37 +44,18 @@ public class ProductQuestionController {
             @RequestHeader(value = "Authorization", required = false)
             String authorization) {
 
-        if (authorization == null ||
-                !authorization.startsWith("Bearer ")) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Token gerekli");
-        }
-
-        String idToken = authorization.substring(7).trim();
-
-        if (idToken.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Token gerekli");
-        }
+        String firebaseUid =
+                firebaseTokenService.requireUid(authorization);
 
         if (request.getProductId() != null &&
                 !request.getProductId().equals(productId)) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Urun ID uyusmuyor");
+                    HttpStatus.BAD_REQUEST, "Product ID mismatch");
         }
 
         request.setProductId(productId);
 
-        try {
-            FirebaseToken token =
-                    firebaseTokenService.verifyToken(idToken);
-
-            return questionService.createQuestionWithFirebaseUid(
-                    request, token.getUid());
-
-        } catch (FirebaseAuthException | IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Gecersiz token");
-        }
+        return questionService.createQuestionWithFirebaseUid(
+                request, firebaseUid);
     }
 }

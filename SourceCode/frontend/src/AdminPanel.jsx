@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { auth } from "./firebase";
+import { API_URL as API, readErrorMessage } from "./api";
 
 import {
   Box,
@@ -21,8 +22,6 @@ import {
   CircularProgress,
   LinearProgress
 } from "@mui/material";
-
-const API = "http://localhost:8080/api";
 
 const platforms = [
   ["PS5", "PlayStation 5"],
@@ -80,7 +79,10 @@ async function adminRequest(path, options = {}) {
 
   if (!response.ok) {
     throw new Error(
-      `Request failed. HTTP: ${response.status}`
+      await readErrorMessage(
+        response,
+        `Request failed. HTTP: ${response.status}`
+      )
     );
   }
 
@@ -337,7 +339,7 @@ export default function AdminPanel() {
     }
   }
 
-  // Update quantity from the stock tab
+    // Update quantity from the stock tab
   async function saveStock(product) {
     if (saving || loading) return;
     setError("");
@@ -353,27 +355,11 @@ export default function AdminPanel() {
 
     setSaving(true);
     try {
-      // Keep other product information as current as possible.
-      const current = await adminRequest(`/products/${product.id}`);
-      if (Number(current.stock) !== Number(product.stock)) {
-        await loadProducts();
-        setError("Stock has changed in another transaction. Check the current quantity and try again.");
-        return;
-      }
-      await adminRequest(`/products/${product.id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          name: current.name,
-          description: current.description,
-          price: current.price,
-          stock,
-          imageUrl: current.imageUrl,
-          era: current.era,
-          platform: current.platform,
-          categoryId: current.categoryId
-        })
+      await adminRequest(`/products/${product.id}/stock`, {
+        method: "PATCH",
+        body: JSON.stringify({ stock })
       });
-      setSuccess(`${current.name} stock quantity updated.`);
+      setSuccess(`${product.name} stock quantity updated.`);
       await loadProducts();
     } catch (err) {
       setError(err.message);

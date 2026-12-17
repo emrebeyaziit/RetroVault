@@ -10,6 +10,7 @@ import Navbar from "./Navbar";
 import Hero from "./Hero";
 import ProductCard from "./ProductCard";
 import ProductRecommendations from "./ProductRecommendations";
+import { API_URL as API } from "./api";
 
 import {
   Box,
@@ -25,7 +26,6 @@ import {
 } from "@mui/material";
 
 // Backend bağlantısı
-const API = "http://localhost:8080/api";
 
 const CART_STORAGE_KEY = "retrovault-cart-v6";
 
@@ -98,7 +98,7 @@ function loadSavedCart() {
 
     return Object.fromEntries(
       Object.entries(saved).filter(
-        ([id, quantity]) =>
+          ([, quantity]) =>
           Number.isInteger(quantity) && quantity > 0
       )
     );

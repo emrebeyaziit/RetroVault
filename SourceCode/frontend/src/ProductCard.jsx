@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Box,
@@ -22,11 +22,9 @@ export default function ProductCard({
   onAdd,
   onQuestions
 }) {
-  const [imageError, setImageError] = useState(false);
 
-  useEffect(() => {
-    setImageError(false);
-  }, [product.imageUrl]);
+const [failedImageUrl, setFailedImageUrl] = useState(null);
+const imageError = failedImageUrl === product.imageUrl;
 
   const soldOut = product.stock <= 0;
   const limitReached = inCart >= product.stock;
@@ -104,7 +102,7 @@ export default function ProductCard({
             src={product.imageUrl}
             alt={product.name}
             loading="lazy"
-            onError={() => setImageError(true)}
+            onError={() => setFailedImageUrl(product.imageUrl)}
             sx={{
               width: "100%",
               height: "100%",

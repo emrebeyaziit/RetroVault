@@ -5,10 +5,11 @@ import com.retrovault.backend.dto.ProductRequest;
 import com.retrovault.backend.dto.ProductResponse;
 import com.retrovault.backend.service.ProductService;
 import com.retrovault.backend.security.AdminAuthorizationService;
-
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.retrovault.backend.dto.StockUpdateRequest;
 
 import java.util.List;
 
@@ -56,10 +57,24 @@ public class ProductController {
         return productService.getRecommendations(id);
     }
 
-    // Yalnizca ADMIN urun ekleyebilir
+    // Yalnizca ADMIN stok miktarini guncelleyebilir
+    @PatchMapping("/{id}/stock")
+    public ProductResponse updateStock(
+            @PathVariable Long id,
+            @Valid @RequestBody StockUpdateRequest request,
+            @RequestHeader(
+                    value = "Authorization",
+                    required = false) String authorization) {
+
+        adminAuthorizationService.requireAdmin(authorization);
+
+        return productService.updateStock(id, request.stock());
+    }
+    
+        // Yalnizca ADMIN urun ekleyebilir
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(
-            @RequestBody ProductRequest request,
+            @Valid @RequestBody ProductRequest request,
             @RequestHeader(
                     value = "Authorization",
                     required = false) String authorization) {
@@ -78,7 +93,7 @@ public class ProductController {
     @PutMapping("/{id}")
     public ProductResponse updateProduct(
             @PathVariable Long id,
-            @RequestBody ProductRequest request,
+            @Valid @RequestBody ProductRequest request,
             @RequestHeader(
                     value = "Authorization",
                     required = false) String authorization) {

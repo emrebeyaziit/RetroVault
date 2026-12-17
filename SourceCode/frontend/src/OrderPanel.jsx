@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef } from "react";
 import { auth } from "./firebase";
 
+
 import {
   Box,
   Button,
@@ -18,7 +19,10 @@ import {
   DialogActions
 } from "@mui/material";
 
-const API = "http://localhost:8080/api/orders";
+import { API_URL, readErrorMessage } from "./api";
+
+const API = `${API_URL}/orders`;
+
 
 const TL = (number) =>
   Number(number).toLocaleString("en-US", {
@@ -87,9 +91,12 @@ export default function OrderPanel({
       );
     }
 
-    if (!response.ok) {
+      if (!response.ok) {
       throw new Error(
-        `Request failed. HTTP: ${response.status}`
+        await readErrorMessage(
+          response,
+          `Request failed. HTTP: ${response.status}`
+        )
       );
     }
 

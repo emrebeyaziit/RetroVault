@@ -61,7 +61,7 @@ public class OrderService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Sepet bos olamaz");
+                    "Cart cannot be empty");
         }
 
         // Ayni urunleri birlestir ve ID'ye gore sirala
@@ -76,7 +76,7 @@ public class OrderService {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Gecersiz urun veya miktar");
+                        "Invalid product or quantity");
             }
 
             try {
@@ -89,7 +89,7 @@ public class OrderService {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Urun miktari cok yuksek");
+                        "Product quantity is too high");
             }
         }
 
@@ -109,14 +109,14 @@ public class OrderService {
                     .orElseThrow(() ->
                             new ResponseStatusException(
                                     HttpStatus.NOT_FOUND,
-                                    "Urun bulunamadi"));
+                                    "Product not found"));
 
             if (product.getStock() < quantity) {
 
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
                         product.getName() +
-                        " icin yetersiz stok");
+                        ": insufficient stock");
             }
 
             // Gercek fiyati veritabanindan al
@@ -127,7 +127,7 @@ public class OrderService {
 
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Urun fiyati gecersiz");
+                        "Invalid product price");
             }
 
             BigDecimal lineTotal = unitPrice.multiply(
@@ -195,7 +195,7 @@ public class OrderService {
 
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Giris gerekli");
+                    "Login required");
         }
 
         AppUser user = userRepository
@@ -203,13 +203,13 @@ public class OrderService {
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.UNAUTHORIZED,
-                                "Kullanici bulunamadi"));
+                                "User not found"));
 
         if (!"CUSTOMER".equals(user.getRole())) {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "CUSTOMER yetkisi gerekli");
+                    "Customer access required");
         }
 
         return user;
